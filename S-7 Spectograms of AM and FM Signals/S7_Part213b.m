@@ -160,6 +160,47 @@ fprintf('ratio |f1-f2| / (1/T_SECT) = %.3f\n', fSep/invT);
 fprintf('C = |f1 - f2| * T_SECT = %g * %.4f = %.3f\n', fSep, Tsect, C);
 fprintf('-> two lines are resolvable when |f1 - f2| >= %.2f / T_SECT\n', C);
 
+%% Using the above C and (10) to verify the length works correctly
+
+%% 2.1.3(b): predict L_SECT for fDelta = 16 Hz using C from 2.1.3(a)
+C_a   = 2.0;                          % <- C from your fDelta = 4 Hz run
+Tpred = C_a / fSep;                   % from |f1-f2| = C / T_SECT
+Lpred = ceil(Tpred * fSamp);
+fprintf('\n--- 2.1.3(b) ---\n');
+fprintf('Predicted T_SECT = %.3f / %g = %.4f s -> L_SECT = %d samples\n', ...
+    C_a, fSep, Tpred, Lpred);
+
+% verify with the same dip test
+[S, ff] = myspec(xx, fSamp, Lpred, 2^16, 100);
+Pavg = mean(abs(S).^2, 2);
+[~, i1] = min(abs(ff - f1)); [~, i2] = min(abs(ff - f2)); [~, ic] = min(abs(ff - fc));
+dipPred = 10*log10(Pavg(ic) / min(Pavg(i1), Pavg(i2)));
+fprintf('Dip at fc with L_SECT = %d: %.2f dB -> resolved = %d\n', ...
+    Lpred, dipPred, dipPred < -3);
+
+% spectrogram at the predicted length (this is the plot the lab sheet asks for)
+figure;
+% plotspec(xx, fSamp, Lpred); colorbar; grid on;
+
+if useplotspec
+    plotspec(xx, fSamp, Lpred); 
+    colorbar;
+    grid on;
+    zoom on;
+else
+    [S, ff, tsec] = myspec(xx, fSamp, Lpred, 2^14);
+    imagesc(tsec, ff, abs(S)); 
+    axis xy; 
+    colorbar; 
+    grid on;
+    xlabel('Time (s)'); 
+    ylabel('Frequency (Hz)');
+end
+
+ylim([fc - 60, fc + 60]);
+title(sprintf('\\Deltaf = 16 Hz, predicted L_{SECT} = %d (T_{SECT} = %.4f s)', ...
+    Lpred, Tpred));
+
 %% Local helper function
 % (xline_ was only defined inside myspec.m, where scripts can't see it,
 % so it lives here too. Local functions in scripts need MATLAB R2016b+.)
